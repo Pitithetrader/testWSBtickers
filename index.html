@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>WSB Ticker Radar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { font-family: Arial; background:#0d1117; color:white; }
+.card { background:#161b22; padding:15px; margin:10px 0; border-radius:8px; }
+.green { color:#3fb950; }
+.red { color:#f85149; }
+</style>
+</head>
+
+<body>
+<h1>📈 WSB Ticker Radar</h1>
+<p id="updated"></p>
+<div id="tickers"></div>
+<canvas id="chart"></canvas>
+
+<script>
+const API = "testwsbtickers.piotr-piotrowski996.workers.dev";
+let history = [];
+
+async function load() {
+  const res = await fetch(API);
+  const data = await res.json();
+
+  document.getElementById("updated").innerText =
+    "Updated: " + new Date(data.updated).toLocaleTimeString();
+
+  const div = document.getElementById("tickers");
+  div.innerHTML = "";
+
+  data.top.forEach(t => {
+    const c = document.createElement("div");
+    c.className = "card";
+    c.innerHTML = `
+      <h2>${t.ticker}</h2>
+      <p>Mentions: ${t.mentions}</p>
+      <p>Price: $${t.price?.toFixed(2)}</p>
+      <p class="${t.change > 0 ? 'green' : 'red'}">
+        ${t.change?.toFixed(2)}%
+      </p>
+    `;
+    div.appendChild(c);
+  });
+
+  history.push({
+    time: new Date().toLocaleTimeString(),
+    value: data.top[0].mentions
+  });
+
+  draw();
+}
+
+function draw() {
+  new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: {
+      labels: history.map(h => h.time),
+      datasets: [{
+        label: "Top Mentions",
+        data: history.map(h => h.value)
+      }]
+    }
+  });
+}
+
+load();
+setInterval(load, 1000 * 60 * 60);
+</script>
+</body>
+</html>
